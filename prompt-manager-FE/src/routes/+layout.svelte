@@ -5,16 +5,12 @@
 	import Sidebar from '$lib/components/Sidebar.svelte';
 	import { SvelteToast } from '@zerodevx/svelte-toast';
 	import { page } from '$app/stores';
+	import { getAuth } from '$lib/api/auth';
 
-	let { children, data } = $props<{
-		children: () => unknown;
-		data: {
-			user: {
-				userId: number;
-				email: string;
-			} | null;
-		};
-	}>();
+	let { children } = $props();
+
+	const a = getAuth();
+    const user = a.user;
 
 	const options = {
 		duration: 3000,
@@ -41,7 +37,7 @@
 	</main>
 {:else}
 	<!-- Main app layout -->
-	<Topbar user={data.user}/>
+	<Topbar {user}/>
 	<div class="flex min-h-screen bg-gray-50">
 		<Sidebar />
 		<main class="flex-1 p-6">

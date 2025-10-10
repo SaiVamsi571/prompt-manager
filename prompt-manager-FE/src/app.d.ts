@@ -7,20 +7,6 @@ declare global {
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}
-		interface Locals {
-      user: {
-        userId: number;
-        email: string;
-      } | null;
-    }
-
-    interface PageData {
-      user?: {
-        userId: number;
-        email: string;
-      } | null;
-    }
-
 	}
 }
 

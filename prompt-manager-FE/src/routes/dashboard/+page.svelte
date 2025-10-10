@@ -1,4 +1,15 @@
 <script>
+  import { onMount } from 'svelte';
+  import { getAuth } from '$lib/api/auth';
+
+  let token = null;
+  let user = null;
+
+  onMount(() => {
+    const a = getAuth();
+    token = a.token;
+    user = a.user;
+  });
   let stats = {
     totalPrompts: 34,
     favorites: 12,

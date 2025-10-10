@@ -9,7 +9,7 @@
 	}
 
 	async function logout() {
-		await fetch('/logout', { method: 'POST' });
+		localStorage.removeItem('token');
 		// Redirect to login page after logout
 		await goto('/login', { invalidateAll: true });
 	}
