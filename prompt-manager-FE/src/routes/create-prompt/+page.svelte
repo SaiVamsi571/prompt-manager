@@ -4,11 +4,10 @@
   let title = "";
   let text = "";
   let tool = "";
-  let tags = "";
 
   function handleSubmit() {
     // Mock submit for now — replace with actual API call later
-    console.log({ title, text, tool, tags });
+    console.log({ title, text, tool });
     alert("Prompt created successfully!");
     goto("/prompts");
   }
@@ -44,14 +43,6 @@
     <option value="Claude">Claude</option>
     <option value="Copilot">Copilot</option>
   </select>
-
-  <label class="block font-semibold mb-2">Tags (comma-separated)</label>
-  <input
-    type="text"
-    bind:value={tags}
-    placeholder="e.g. email, marketing, copywriting"
-    class="border rounded-md w-full p-2 mb-6"
-  />
 
   <button
     on:click={handleSubmit}

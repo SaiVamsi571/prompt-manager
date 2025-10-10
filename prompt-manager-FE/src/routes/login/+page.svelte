@@ -17,7 +17,7 @@
       return;
     }
 
-    goto("/dashboard");
+    await goto("/dashboard", { invalidateAll: true });
   }
 </script>
 
