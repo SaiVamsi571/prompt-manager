@@ -1,0 +1,7 @@
+org\prompt\service\service\PromptService.class
+org\prompt\service\event\AnalyticsEventPublisher.class
+org\prompt\service\Main.class
+org\prompt\service\controller\PromptController.class
+org\prompt\service\repository\PromptRepository.class
+org\prompt\service\config\RabbitMQConfig.class
+org\prompt\service\model\Prompt.class
