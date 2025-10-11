@@ -19,11 +19,16 @@ public class Prompt {
 
     private String title;
     private String content;
-    private String category;
 
     @Column(name = "is_favorite")
     private boolean favorite = false;
 
     @Column(name = "user_id")
-    private Long createdBy; // userId from Auth service
+    private Long createdBy;
+
+    private long copies;
+    private long views;
+
+    @Column(name = "ai_tool")
+    private String aiTool;
 }

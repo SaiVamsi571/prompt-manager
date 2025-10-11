@@ -19,4 +19,10 @@ public class AnalyticsController {
     public List<AnalyticsEvent> getAllEvents() {
         return repository.findAll();
     }
+
+    @GetMapping("/user/{userId}/latest")
+    public List<AnalyticsEvent> getLatestUserEvents(@PathVariable Long userId) {
+        return repository.findTop5ByUserIdOrderByTimestampDesc(userId);
+    }
+
 }

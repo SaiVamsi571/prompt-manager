@@ -21,13 +21,29 @@ public class PromptService {
 
     public Prompt getPromptById(Long id, Long userId) {
         Prompt prompt = promptRepository.findById(id).orElseThrow();
+        prompt.setViews(prompt.getViews() + 1); // also count as view
+        Prompt updated = promptRepository.save(prompt);
         analyticsPublisher.sendAnalyticsEvent("VIEW_PROMPT", id, userId);
-        return prompt;
+        return updated;
     }
 
     public Prompt createPrompt(Prompt prompt) {
         return promptRepository.save(prompt);
     }
+
+    public void deletePrompt(Long id) {
+        promptRepository.deleteById(id);
+    }
+
+    public Prompt copyPrompt(Long id, Long userId) {
+        Prompt prompt = promptRepository.findById(id).orElseThrow();
+        prompt.setCopies(prompt.getCopies() + 1);
+        Prompt updated = promptRepository.save(prompt);
+
+        analyticsPublisher.sendAnalyticsEvent("COPY_PROMPT", id, userId);
+        return updated;
+    }
+
 
     public Prompt toggleFavorite(Long id, boolean favorite, Long userId) {
         Prompt prompt = promptRepository.findById(id).orElseThrow();
