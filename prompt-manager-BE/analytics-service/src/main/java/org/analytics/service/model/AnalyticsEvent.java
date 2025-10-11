@@ -26,5 +26,8 @@ public class AnalyticsEvent {
     private Long promptId;
 
     @Column(nullable = false)
+    private String title;
+
+    @Column(nullable = false)
     private Instant timestamp;
 }

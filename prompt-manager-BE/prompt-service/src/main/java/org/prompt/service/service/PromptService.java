@@ -23,12 +23,14 @@ public class PromptService {
         Prompt prompt = promptRepository.findById(id).orElseThrow();
         prompt.setViews(prompt.getViews() + 1); // also count as view
         Prompt updated = promptRepository.save(prompt);
-        analyticsPublisher.sendAnalyticsEvent("VIEW_PROMPT", id, userId);
+        analyticsPublisher.sendAnalyticsEvent("VIEW_PROMPT", id, userId, prompt.getTitle());
         return updated;
     }
 
     public Prompt createPrompt(Prompt prompt) {
-        return promptRepository.save(prompt);
+        Prompt updated = promptRepository.save(prompt);
+        analyticsPublisher.sendAnalyticsEvent("CREATE_PROMPT", prompt.getId(), prompt.getCreatedBy(), prompt.getTitle());
+        return updated;
     }
 
     public void deletePrompt(Long id) {
@@ -40,7 +42,7 @@ public class PromptService {
         prompt.setCopies(prompt.getCopies() + 1);
         Prompt updated = promptRepository.save(prompt);
 
-        analyticsPublisher.sendAnalyticsEvent("COPY_PROMPT", id, userId);
+        analyticsPublisher.sendAnalyticsEvent("COPY_PROMPT", id, userId, prompt.getTitle());
         return updated;
     }
 
@@ -52,7 +54,8 @@ public class PromptService {
         analyticsPublisher.sendAnalyticsEvent(
                 favorite ? "MARK_FAVORITE" : "UNMARK_FAVORITE",
                 id,
-                userId
+                userId,
+                prompt.getTitle()
         );
         return updated;
     }

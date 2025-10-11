@@ -33,7 +33,7 @@ public class AuthService {
         userRepository.save(user);
 
         String token = jwtService.generateToken(user.getEmail());
-        return new AuthResponse(token, "Registration successful");
+        return new AuthResponse(token, "Registration successful", user.getId());
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -45,6 +45,6 @@ public class AuthService {
         }
 
         String token = jwtService.generateToken(user.getEmail());
-        return new AuthResponse(token, "Login successful");
+        return new AuthResponse(token, "Login successful", user.getId());
     }
 }

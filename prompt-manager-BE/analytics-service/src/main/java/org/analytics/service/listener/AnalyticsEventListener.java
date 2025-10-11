@@ -19,7 +19,7 @@ public class AnalyticsEventListener {
     // Directly receive AnalyticsEvent now (JSON → AnalyticsEvent automatic conversion)
     @RabbitListener(queues = ANALYTICS_QUEUE)
     public void handleAnalyticsEvent(AnalyticsEvent event) {
-        log.info("📩 Received event: {}", event);
+        log.info("Received event: {}", event);
         repository.save(event);
         log.info("Saved analytics event with ID {}", event.getId());
     }
