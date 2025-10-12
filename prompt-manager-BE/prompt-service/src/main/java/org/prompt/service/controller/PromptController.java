@@ -9,8 +9,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.*;
 
 import java.awt.print.Pageable;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/prompts")
@@ -84,17 +86,18 @@ public class PromptController {
 
     @GetMapping("/stats")
     public Map<String, Long> getPromptStats() {
-        long totalPrompts = promptRepository.count();
-        long totalFavorites = promptRepository.countByFavoriteTrue();
-        long totalCopies = promptRepository.sumCopies();
-        long totalViews = promptRepository.sumViews();
+        Long totalPrompts = promptRepository.count();
+        Long totalFavorites = promptRepository.countByFavoriteTrue();
+        Long totalCopies = Optional.ofNullable(promptRepository.sumCopies()).orElse(0L);
+        Long totalViews = promptRepository.sumViews();
 
-        return Map.of(
-                "totalPrompts", totalPrompts,
-                "totalFavorites", totalFavorites,
-                "totalCopies", totalCopies,
-                "totalViews", totalViews
-        );
+        Map<String, Long> stats = new HashMap<>();
+        stats.put("totalPrompts", totalPrompts != null ? totalPrompts : 0L);
+        stats.put("totalFavorites", totalFavorites != null ? totalFavorites : 0L);
+        stats.put("totalCopies", totalCopies != null ? totalCopies : 0L);
+        stats.put("totalViews", totalViews != null ? totalViews : 0L);
+
+        return stats;
     }
 
     @GetMapping("/stats/tool-count")

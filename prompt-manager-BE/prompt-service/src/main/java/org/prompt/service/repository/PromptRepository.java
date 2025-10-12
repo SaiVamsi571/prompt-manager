@@ -28,13 +28,13 @@ public interface PromptRepository extends JpaRepository<Prompt, Long> {
             Pageable pageable
     );
 
-    long countByFavoriteTrue();
+    Long countByFavoriteTrue();
 
     @Query("SELECT SUM(p.copies) FROM Prompt p")
-    long sumCopies();
+    Long sumCopies();
 
     @Query("SELECT SUM(p.views) FROM Prompt p")
-    long sumViews();
+    Long sumViews();
 
     @Query("SELECT new map(p.aiTool as tool, COUNT(p) as count) FROM Prompt p GROUP BY p.aiTool")
     List<Map<String, Object>> countPromptsGroupedByAiTool();
