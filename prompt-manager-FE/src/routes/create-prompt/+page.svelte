@@ -1,15 +1,60 @@
 <script>
   import { goto } from "$app/navigation";
+	import { getAuth } from "$lib/api/auth";
+  import { toast } from '@zerodevx/svelte-toast';
+	import { onMount } from "svelte";
+
+  const API_BASE = "http://localhost:8082/api/prompts";
 
   let title = "";
   let text = "";
   let tool = "";
 
-  function handleSubmit() {
-    // Mock submit for now — replace with actual API call later
-    console.log({ title, text, tool });
-    alert("Prompt created successfully!");
-    goto("/prompts");
+    /**
+	 * @type {string | null}
+	 */
+  let userId = null;
+
+   onMount(async () => {
+
+    // Get auth info
+    const auth = getAuth();
+    // @ts-ignore
+    userId = auth.userId;
+  });
+
+  async function handleSubmit() {
+    if (!title || !text || !tool) {
+      toast.push("Please fill in all fields.");
+      return;
+    }
+
+    const payload = {
+      title,
+      content: text,
+      aiTool: tool,
+      favorite: false,
+      createdBy: userId
+    };
+
+    try {
+      const res = await fetch(API_BASE, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "Failed to create prompt");
+      }
+
+      toast.push("Prompt created successfully!");
+      goto("/prompts");
+    } catch (err) {
+      console.error(err);
+      toast.push("Error creating prompt. Check console for details.");
+    }
   }
 </script>
 
