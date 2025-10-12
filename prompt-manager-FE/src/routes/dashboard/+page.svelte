@@ -82,8 +82,14 @@
       case 'VIEW_PROMPT':
         text = `You viewed '${activity.title}'`;
         break;
+      case 'UPDATE_PROMPT':
+        text = `You updated ${activity.title}`;
+        break;
       case 'MARK_FAVORITE':
         text = `You favorited ${activity.title}`;
+        break;
+      case 'UNMARK_FAVORITE':
+        text = `You unfavorited ${activity.title}`;
         break;
       case 'COPY_PROMPT':
         text = `You copied ${activity.title}`;
@@ -93,8 +99,7 @@
     }
 
     return {
-      text,
-      time: activity.timestamp
+      text
     };
   });
     } catch (err) {
@@ -150,6 +155,6 @@
 <h3 class="text-xl font-bold mb-2">Recent Activity</h3>
 <ul class="list-disc ml-6 text-gray-600">
   {#each recentActivity as activity}
-    <li>{activity.text} <span class="text-gray-400">({activity.time})</span></li>
+    <li>{activity.text}</li>
   {/each}
 </ul>

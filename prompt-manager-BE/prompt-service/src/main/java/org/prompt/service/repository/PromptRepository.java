@@ -1,16 +1,33 @@
 package org.prompt.service.repository;
 
 import org.prompt.service.model.Prompt;
+import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.awt.print.Pageable;
+import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.Map;
 
 @Repository
 public interface PromptRepository extends JpaRepository<Prompt, Long> {
+
+    @Query("""
+        SELECT p FROM Prompt p
+        WHERE (:search IS NULL OR LOWER(p.title) LIKE LOWER(CONCAT('%', :search, '%'))
+               OR LOWER(p.content) LIKE LOWER(CONCAT('%', :search, '%')))
+          AND (:aiTool IS NULL OR p.aiTool = :aiTool)
+          AND (:favorite IS NULL OR p.favorite = :favorite)
+        """)
+    Page<Prompt> findFilteredPrompts(
+            @Param("search") String search,
+            @Param("aiTool") String aiTool,
+            @Param("favorite") Boolean favorite,
+            Pageable pageable
+    );
+
     long countByFavoriteTrue();
 
     @Query("SELECT SUM(p.copies) FROM Prompt p")

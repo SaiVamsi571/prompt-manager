@@ -4,8 +4,11 @@ import lombok.RequiredArgsConstructor;
 import org.prompt.service.event.AnalyticsEventPublisher;
 import org.prompt.service.model.Prompt;
 import org.prompt.service.repository.PromptRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import org.springframework.data.domain.Pageable;
 import java.util.List;
 
 @Service
@@ -18,6 +21,11 @@ public class PromptService {
     public List<Prompt> getAllPrompts() {
         return promptRepository.findAll();
     }
+
+    public Page<Prompt> getFilteredPrompts(String search, String aiTool, Boolean favorite, int page, int size) {
+        return promptRepository.findFilteredPrompts(search, aiTool, favorite, (Pageable) PageRequest.of(page, size));
+    }
+
 
     public Prompt getPromptById(Long id, Long userId) {
         Prompt prompt = promptRepository.findById(id).orElseThrow();
@@ -59,4 +67,26 @@ public class PromptService {
         );
         return updated;
     }
+
+    public Prompt updatePrompt(Long id, Prompt updatedPrompt, Long userId) {
+        Prompt prompt = promptRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Prompt not found"));
+
+        // Update fields — you can selectively update fields
+        prompt.setTitle(updatedPrompt.getTitle());
+        prompt.setContent(updatedPrompt.getContent());
+
+        Prompt saved = promptRepository.save(prompt);
+
+        // Analytics event
+        analyticsPublisher.sendAnalyticsEvent(
+                "UPDATE_PROMPT",
+                id,
+                userId,
+                updatedPrompt.getTitle()
+        );
+
+        return saved;
+    }
+
 }

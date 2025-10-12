@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.prompt.service.model.Prompt;
 import org.prompt.service.repository.PromptRepository;
 import org.prompt.service.service.PromptService;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,13 +22,44 @@ public class PromptController {
     private final PromptRepository promptRepository;
 
     @GetMapping
-    public List<Prompt> getAllPrompts() {
-        return promptService.getAllPrompts();
+    public Page<Prompt> getFilteredPrompts(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String aiTool,
+            @RequestParam(required = false) Boolean favorite,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "8") int size
+    ) {
+        return promptService.getFilteredPrompts(search, aiTool, favorite, page, size);
+    }
+
+    @GetMapping("/search")
+    public Page<Prompt> searchPrompts(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String aiTool,
+            @RequestParam(required = false) Boolean favorite,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "8") int size
+    ) {
+        return promptService.getFilteredPrompts(search, aiTool, favorite, page, size);
     }
 
     @GetMapping("/{id}")
     public Prompt getPromptById(@PathVariable Long id, @RequestParam Long userId) {
         return promptService.getPromptById(id, userId);
+    }
+
+    @PutMapping("/{id}")
+    public Prompt updatePrompt(
+            @PathVariable Long id,
+            @RequestParam Long userId,
+            @RequestBody Prompt updatedPrompt
+    ) {
+        return promptService.updatePrompt(id, updatedPrompt, userId);
+    }
+
+    @GetMapping("/{id}/copy")
+    public Prompt copyPromptById(@PathVariable Long id, @RequestParam Long userId) {
+        return promptService.copyPrompt(id, userId);
     }
 
     @PostMapping
@@ -72,17 +104,17 @@ public class PromptController {
 
     @GetMapping("/stats/top-favorites")
     public List<Map<String, Object>> getTopFavoritedPrompts() {
-        return promptRepository.topFavoritedPrompts((Pageable) PageRequest.of(0, 5));
+        return promptRepository.topFavoritedPrompts(PageRequest.of(0, 5));
     }
 
     @GetMapping("/stats/top-views")
     public List<Map<String, Object>> getTopViewedPrompts() {
-        return promptRepository.topViewedPrompts((Pageable) PageRequest.of(0, 5));
+        return promptRepository.topViewedPrompts(PageRequest.of(0, 5));
     }
 
     @GetMapping("/stats/top-copies")
     public List<Map<String, Object>> getTopCopiedPrompts() {
-        return promptRepository.topCopiedPrompts((Pageable) PageRequest.of(0, 5));
+        return promptRepository.topCopiedPrompts(PageRequest.of(0, 5));
     }
 
 }
