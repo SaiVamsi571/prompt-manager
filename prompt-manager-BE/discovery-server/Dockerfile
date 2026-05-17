@@ -5,7 +5,7 @@ COPY . .
 RUN mvn clean package -DskipTests
 
 # Stage 2: Run the JAR
-FROM openjdk:17-jdk-slim
+FROM eclipse-temurin:17-jre-jammy
 VOLUME /tmp
 COPY --from=builder /app/target/*.jar app.jar
 ENTRYPOINT ["java", "-jar", "/app.jar"]

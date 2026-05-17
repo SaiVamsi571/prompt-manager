@@ -10,6 +10,8 @@
 
 	async function logout() {
 		localStorage.removeItem('token');
+		localStorage.removeItem('user');
+		localStorage.removeItem('userId');
 		// Redirect to login page after logout
 		await goto('/login', { invalidateAll: true });
 	}
@@ -38,7 +40,8 @@
 				{/if}
 
 				<!-- Mobile menu button -->
-				<button title="toggle-side-bar"
+				<button
+					title="toggle-side-bar"
 					class="rounded-md p-2 text-gray-600 hover:bg-gray-100 sm:hidden"
 					on:click={toggleSidebar}
 				>

@@ -6,11 +6,24 @@
 	import { SvelteToast } from '@zerodevx/svelte-toast';
 	import { page } from '$app/stores';
 	import { getAuth } from '$lib/api/auth';
+	import { goto } from '$app/navigation';
 
 	let { children } = $props();
 
-	const a = getAuth();
-    const user = a.user;
+	let user = $state(null);
+
+	$effect(() => {
+		// Re-evaluate auth state whenever the route changes (like after login/logout)
+		const currentPath = $page.url.pathname;
+		const authData = getAuth();
+		user = authData.user;
+		
+		// Auth Guard
+		const isAuthPage = ['/login', '/register'].includes(currentPath);
+		if (!authData.token && !isAuthPage) {
+			goto('/login');
+		}
+	});
 
 	const options = {
 		duration: 3000,
@@ -28,22 +41,18 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-{#if hideLayout}
-	<!-- Auth layout -->
-	<main class="flex items-center justify-center min-h-screen bg-gray-50">
-		<div class="w-full max-w-md bg-white rounded-xl shadow p-8">
-			{@render children?.()}
-		</div>
-	</main>
-{:else}
-	<!-- Main app layout -->
+{#if !hideLayout}
 	<Topbar {user}/>
-	<div class="flex min-h-screen bg-gray-50">
-		<Sidebar />
-		<main class="flex-1 p-6">
-			{@render children?.()}
-		</main>
-	</div>
 {/if}
+
+<div class={hideLayout ? "flex items-center justify-center min-h-screen bg-gray-50" : "flex min-h-screen bg-gray-50"}>
+	{#if !hideLayout}
+		<Sidebar />
+	{/if}
+
+	<main class={hideLayout ? "w-full max-w-md bg-white rounded-xl shadow p-8" : "flex-1 p-6"}>
+		{@render children?.()}
+	</main>
+</div>
 
 <SvelteToast {options} />

@@ -2,14 +2,19 @@ package org.prompt.service.service;
 
 import lombok.RequiredArgsConstructor;
 import org.prompt.service.event.AnalyticsEventPublisher;
+import org.prompt.service.event.MlEventPublisher;
+import org.prompt.service.model.CleanedResponse;
 import org.prompt.service.model.Prompt;
 import org.prompt.service.repository.PromptRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.http.ResponseEntity;
 
 import org.springframework.data.domain.Pageable;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -17,6 +22,8 @@ public class PromptService {
 
     private final PromptRepository promptRepository;
     private final AnalyticsEventPublisher analyticsPublisher;
+    private final MlEventPublisher mlEventPublisher;
+    private final RestTemplate restTemplate = new RestTemplate();
 
     public List<Prompt> getAllPrompts() {
         return promptRepository.findAll();
@@ -36,8 +43,19 @@ public class PromptService {
     }
 
     public Prompt createPrompt(Prompt prompt) {
+        try {
+            Map<String, Object> req = Map.of("title", prompt.getTitle() != null ? prompt.getTitle() : "", "content", prompt.getContent() != null ? prompt.getContent() : "");
+            ResponseEntity<CleanedResponse> res = restTemplate.postForEntity("http://preprocessing-service:8001/clean-prompt", req, CleanedResponse.class);
+            if (res.getBody() != null) {
+                prompt.setContent(res.getBody().getCleaned_content());
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to call preprocessing service: " + e.getMessage());
+        }
+
         Prompt updated = promptRepository.save(prompt);
         analyticsPublisher.sendAnalyticsEvent("CREATE_PROMPT", prompt.getId(), prompt.getCreatedBy(), prompt.getTitle());
+        mlEventPublisher.sendPromptSavedEvent(prompt.getId(), prompt.getTitle(), prompt.getContent());
         return updated;
     }
 
@@ -72,9 +90,22 @@ public class PromptService {
         Prompt prompt = promptRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Prompt not found"));
 
-        // Update fields — you can selectively update fields
+        try {
+            Map<String, Object> req = Map.of("title", updatedPrompt.getTitle() != null ? updatedPrompt.getTitle() : "", "content", updatedPrompt.getContent() != null ? updatedPrompt.getContent() : "", "prompt_id", id);
+            ResponseEntity<CleanedResponse> res = restTemplate.postForEntity("http://preprocessing-service:8001/clean-prompt", req, CleanedResponse.class);
+            if (res.getBody() != null) {
+                updatedPrompt.setContent(res.getBody().getCleaned_content());
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to call preprocessing service: " + e.getMessage());
+        }
+
+        // Update fields
         prompt.setTitle(updatedPrompt.getTitle());
         prompt.setContent(updatedPrompt.getContent());
+        if (updatedPrompt.getAiTool() != null) {
+            prompt.setAiTool(updatedPrompt.getAiTool());
+        }
 
         Prompt saved = promptRepository.save(prompt);
 
@@ -85,6 +116,7 @@ public class PromptService {
                 userId,
                 updatedPrompt.getTitle()
         );
+        mlEventPublisher.sendPromptSavedEvent(prompt.getId(), prompt.getTitle(), prompt.getContent());
 
         return saved;
     }

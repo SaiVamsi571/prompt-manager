@@ -23,6 +23,7 @@
 	let prompts: any[] | null | undefined = [];
 	let selectedTool = 'All';
 	let search = '';
+	let isSemanticSearch = false;
 	let showFavourites = false;
 	let currentPage = 0;
 	let totalPages = 0;
@@ -33,20 +34,40 @@
 		try {
 			loading = true;
 
-			const params = new URLSearchParams();
-			if (search.trim()) params.append('search', search);
-			if (selectedTool !== 'All') params.append('aiTool', selectedTool);
-			if (showFavourites) params.append('favorite', 'true');
-			params.append('page', page.toString());
-			params.append('size', '8');
+			if (isSemanticSearch && search.trim()) {
+				// Call Python LLM microservice
+				const res = await fetch('http://localhost:8003/prompt-assistant/search', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						query: search,
+						limit: 12,
+						ai_tool: selectedTool,
+						favorites_only: showFavourites
+					})
+				});
+				if (!res.ok) throw new Error('Failed to load semantic search');
+				const data = await res.json();
+				prompts = data.results || [];
+				totalPages = 1;
+				currentPage = 0;
+			} else {
+				// Normal keyword search
+				const params = new URLSearchParams();
+				if (search.trim()) params.append('search', search);
+				if (selectedTool !== 'All') params.append('aiTool', selectedTool);
+				if (showFavourites) params.append('favorite', 'true');
+				params.append('page', page.toString());
+				params.append('size', '8');
 
-			const res = await fetch(`${API_BASE}/search?${params.toString()}`);
-			if (!res.ok) throw new Error('Failed to load prompts');
-			const data = await res.json();
+				const res = await fetch(`${API_BASE}/search?${params.toString()}`);
+				if (!res.ok) throw new Error('Failed to load prompts');
+				const data = await res.json();
 
-			prompts = data.content || [];
-			totalPages = data.totalPages || 0;
-			currentPage = page;
+				prompts = data.content || [];
+				totalPages = data.totalPages || 0;
+				currentPage = page;
+			}
 		} catch (err) {
 			console.error(err);
 			toast.push('Error fetching prompts');
@@ -60,18 +81,23 @@
 	user = a.user;
 	userId = a.userId;
 
-	// Initial load
-	fetchPrompts();
+	$: {
+		// Only track these variables for reactivity
+		search;
+		selectedTool;
+		showFavourites;
+		isSemanticSearch;
 
-	// Refetch when filters/search change
-	$: (fetchPrompts(0), [search, selectedTool, showFavourites]);
+		// Run fetch when they change
+		fetchPrompts(0);
+	}
 
 	// --- Actions ---
-	async function toggleFavorite(prompt: { favorite: boolean; isFavourite: boolean; id: any; }) {
+	async function toggleFavorite(prompt: { favorite: boolean; isFavourite: boolean; id: any }) {
 		if (prompt) {
 			prompt.favorite = !prompt.favorite;
 			prompts = Array.isArray(prompts) ? prompts : [];
-		    prompts = [...prompts]; // ✅ trigger reactivity
+			prompts = [...prompts]; // ✅ trigger reactivity
 			try {
 				const body = JSON.stringify({ favorite: prompt.favorite, userId });
 				await fetch(`${API_BASE}/${prompt.id}/favorite`, {
@@ -81,16 +107,12 @@
 					},
 					body
 				});
-				toast.push(
-			prompt.favorite
-				? 'Prompt added to favorites'
-				: 'Prompt removed from favorites'
-		);
+				toast.push(prompt.favorite ? 'Prompt added to favorites' : 'Prompt removed from favorites');
 			} catch {
 				console.warn('Failed to record copy event');
-		prompt.favorite = !prompt.favorite;
-		prompts = [...prompts];
-		toast.push('Failed to update favorite');
+				prompt.favorite = !prompt.favorite;
+				prompts = [...prompts];
+				toast.push('Failed to update favorite');
 			}
 		}
 	}
@@ -122,12 +144,20 @@
 
 <!-- Filters -->
 <div class="mb-6 flex flex-col justify-between gap-4 md:flex-row">
-	<input
-		type="text"
-		placeholder="Search by keyword..."
-		bind:value={search}
-		class="flex-1 rounded-md border p-2"
-	/>
+	<div class="flex flex-1 items-center gap-2">
+		<input
+			type="text"
+			placeholder={isSemanticSearch ? 'Describe what you need...' : 'Search by keyword...'}
+			bind:value={search}
+			class="flex-1 rounded-md border p-2"
+		/>
+		<label
+			class="flex cursor-pointer items-center gap-2 text-sm font-semibold whitespace-nowrap text-gray-600"
+		>
+			<input type="checkbox" bind:checked={isSemanticSearch} class="h-4 w-4" />
+			Semantic Search
+		</label>
+	</div>
 
 	<div class="flex items-center gap-3">
 		<label class="font-semibold text-gray-600">Tool:</label>
@@ -136,6 +166,8 @@
 			<option>ChatGPT</option>
 			<option>Gemini</option>
 			<option>Claude</option>
+			<option>Copilot</option>
+			<option>Perplexity</option>
 		</select>
 	</div>
 
@@ -159,6 +191,13 @@
 			>
 				<h3 class="mb-1 text-lg font-bold">{prompt.title}</h3>
 				<p class="mb-3 text-sm text-gray-500">AI Tool: {prompt.aiTool}</p>
+				{#if prompt.similarity !== undefined}
+					<p
+						class="mb-3 inline-block rounded bg-green-50 px-2 py-1 text-xs font-semibold text-green-600"
+					>
+						Similarity: {(prompt.similarity * 100).toFixed(1)}%
+					</p>
+				{/if}
 
 				<div class="flex items-center gap-3 text-gray-600">
 					<a

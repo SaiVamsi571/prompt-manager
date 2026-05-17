@@ -41,6 +41,7 @@
 		"vite-plugin-devtools-json": "^1.0.0"
 	},
 	"dependencies": {
+		"@sveltejs/adapter-static": "^3.0.10",
 		"@zerodevx/svelte-toast": "^0.9.6",
 		"bcrypt": "^6.0.0",
 		"chart.js": "^4.5.0",
